@@ -12,31 +12,17 @@ namespace RPX
         public static Object Main(string operation, params object[] args)
         {
             if (!VerifyWithdrawal(operation)) return false;
-            switch (operation)
-            {
-                case "deploy":
-                    return Deploy(args);
-                case "mintTokens":
-                    return MintTokens();
-                case "refund":
-                    return Refund();
-                case "withdrawal":
-                    return Withdrawal(args);
-                case "totalSupply":
-                    return TotalSupply();
-                case "name":
-                    return Name();
-                case "symbol":
-                    return Symbol();
-                case "transfer":
-                    return Transfer(args);
-                case "balanceOf":
-                    return BalanceOf(args);
-                case "decimals":
-                    return Decimals();
-                default:
-                    return false;
-            }
+            if(operation == "mintTokens") return MintTokens(); 
+            if(operation == "totalSupply") return TotalSupply();
+            if(operation == "name") return Name();
+            if(operation == "symbol") return Symbol();
+            if(operation == "transfer") return Transfer(args);
+            if(operation == "balanceOf") return BalanceOf(args);
+            if (operation == "deploy") return Deploy(args);
+            if (operation == "refund") return Refund();
+            if (operation == "withdrawal") return Withdrawal(args);
+            if (operation == "decimals") return Decimals();
+            return false;
         }
 
         private static bool Deploy(object[] args)
@@ -204,7 +190,7 @@ namespace RPX
             Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
             TransactionOutput prev_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
             byte[] script_hash = ExecutionEngine.ExecutingScriptHash;
-            if (BytesEqual(prev_trans_output.ScriptHash, script_hash) && String.Compare(operation, "withdrawal") != 0)
+            if (BytesEqual(prev_trans_output.ScriptHash, script_hash) && operation == "withdrawal")
             {
                 return false;
             }
