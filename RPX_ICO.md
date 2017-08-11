@@ -200,7 +200,7 @@ namespace RPX
         // the function Withdrawal
         private static bool VerifyWithdrawal(string operation)
         {
-            if(operation != "withdrawal")
+            if(operation == "withdrawal")
             {
                 return true;
             }
