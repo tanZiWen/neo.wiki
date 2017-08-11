@@ -1,0 +1,251 @@
+```csharp
+using Neo.SmartContract.Framework;
+using Neo.SmartContract.Framework.Services.Neo;
+using Neo.SmartContract.Framework.Services.System;
+using System;
+using System.Numerics;
+
+namespace RPX
+{
+    public class RPX : FunctionCode
+    {
+        public static Object Main(string operation, params object[] args)
+        {
+            if (!VerifyWithdrawal(operation)) return false;
+            switch (operation)
+            {
+                case "deploy":
+                    return Deploy(args);
+                case "mintTokens":
+                    return MintTokens();
+                case "refund":
+                    return Refund();
+                case "withdrawal":
+                    return Withdrawal(args);
+                case "totalSupply":
+                    return TotalSupply();
+                case "name":
+                    return Name();
+                case "symbol":
+                    return Symbol();
+                case "transfer":
+                    return Transfer(args);
+                case "balanceOf":
+                    return BalanceOf(args);
+                case "decimals":
+                    return Decimals();
+                default:
+                    return false;
+            }
+        }
+
+        private static bool Deploy(object[] args)
+        {
+            if (args.Length != 9)
+            {
+                return false;
+            }
+            byte[] deploy_flag = Storage.Get(Storage.CurrentContext, "deployFlag");
+            if (deploy_flag.Length != 0)
+            {
+                return false;
+            }
+            Storage.Put(Storage.CurrentContext, "deployFlag", "1");
+            BigInteger ico_start_date = (BigInteger)args[0];
+            BigInteger ico_end_date = (BigInteger)args[1];
+            BigInteger total_amount = (BigInteger)args[2];
+            BigInteger pre_ico_cap = (BigInteger)args[3];
+            BigInteger exchange_rate = (BigInteger)args[4];
+            string name = (string)args[5];
+            string symbol = (string)args[6];
+            BigInteger decimals = (BigInteger)args[7];
+            byte[] owner = (byte[])args[8];
+            Storage.Put(Storage.CurrentContext, "icoStartDate", IntToBytes(ico_start_date));
+            Storage.Put(Storage.CurrentContext, "icoEndDate", IntToBytes(ico_end_date));
+            Storage.Put(Storage.CurrentContext, "totalAmount", IntToBytes(total_amount));
+            Storage.Put(Storage.CurrentContext, "preIcoCap", IntToBytes(pre_ico_cap));
+            Storage.Put(Storage.CurrentContext, "exchangeRate", IntToBytes(exchange_rate));
+            Storage.Put(Storage.CurrentContext, "name", name);
+            Storage.Put(Storage.CurrentContext, "symbol", symbol);
+            Storage.Put(Storage.CurrentContext, "decimals", IntToBytes(decimals));
+            Storage.Put(Storage.CurrentContext, "owner", owner);
+            return true;
+        }
+
+        private static bool Withdrawal(object[] args)
+        {
+            if(args.Length != 1)
+            {
+                return false;
+            }
+            byte[] signature = (byte[])args[0];
+            byte[] owner = Storage.Get(Storage.CurrentContext, "owner");
+            return VerifySignature(owner, signature);
+        }
+
+        private static bool MintTokens()
+        {
+            Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
+            TransactionInput trans_input = trans.GetInputs()[0];
+            Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
+            byte[] sender = prev_trans.GetOutputs()[trans_input.PrevIndex].ScriptHash;
+            TransactionOutput[] trans_outputs = trans.GetOutputs();
+            byte[] receiver = ExecutionEngine.ExecutingScriptHash;
+            long value = 0;
+            foreach (TransactionOutput trans_output in trans_outputs)
+            {
+                if (BytesEqual(trans_output.ScriptHash, receiver))
+                {
+                    value += trans_output.Value;
+
+                }
+            }
+            uint swap_rate = CurrentSwapRate();
+            if (swap_rate == 0)
+            {
+                byte[] refund = Storage.Get(Storage.CurrentContext, "refund");
+                byte[] sender_value = IntToBytes(value);
+                byte[] new_refund = refund.Concat(sender.Concat(IntToBytes(sender_value.Length).Concat(sender_value)));
+                Storage.Put(Storage.CurrentContext, "refund", new_refund);
+                return false;
+            }
+            long token = value * swap_rate;
+            BigInteger total_token = BytesToInt(Storage.Get(Storage.CurrentContext, sender));
+            Storage.Put(Storage.CurrentContext, sender, IntToBytes(token + total_token));
+            return true;
+        }
+
+        private static byte[] Refund()
+        {
+            return Storage.Get(Storage.CurrentContext, "refund");
+        }
+
+        private static BigInteger TotalSupply()
+        {
+            byte[] totalSupply = Storage.Get(Storage.CurrentContext, "totalSypply");
+            return BytesToInt(totalSupply);
+        }
+
+        private static string Name()
+        {
+            byte[] name = Storage.Get(Storage.CurrentContext, "name");
+            return name.AsString();
+        }
+
+        private static string Symbol()
+        {
+            byte[] symbol = Storage.Get(Storage.CurrentContext, "symbol");
+            return symbol.AsString();
+        }
+
+        private static bool Transfer(object[] args)
+        {
+            if (args.Length != 3) return false;
+            byte[] from = (byte[])args[0];
+            if (!Runtime.CheckWitness(from)) return false;
+            byte[] to = (byte[])args[1];
+            BigInteger value = BytesToInt((byte[])args[2]);
+            if (value < 0) return false;
+            byte[] from_value = Storage.Get(Storage.CurrentContext, from);
+            byte[] to_value = Storage.Get(Storage.CurrentContext, to);
+            BigInteger n_from_value = BytesToInt(from_value) - value;
+            if (n_from_value < 0) return false;
+            BigInteger n_to_value = BytesToInt(to_value) + value;
+            Storage.Put(Storage.CurrentContext, from, IntToBytes(n_from_value));
+            Storage.Put(Storage.CurrentContext, to, IntToBytes(n_to_value));
+            Transferred(args);
+            return true;
+        }
+
+        private static void Transferred(object[] args)
+        {
+            Runtime.Notify(args);
+        }
+
+        private static BigInteger BalanceOf(object[] args)
+        {
+            if (args.Length != 1) return 0;
+            byte[] address = (byte[])args[0];
+            byte[] balance = Storage.Get(Storage.CurrentContext, address);
+            return BytesToInt(balance);
+        }
+
+        private static BigInteger Decimals()
+        {
+            byte[] decimals = Storage.Get(Storage.CurrentContext, "decimals");
+            return BytesToInt(decimals);
+        }
+
+        private static BigInteger BytesToInt(byte[] array)
+        {
+            var buffer = new BigInteger(array);
+            return buffer;
+        }
+
+        private static byte[] IntToBytes(BigInteger value)
+        {
+            byte[] buffer = value.ToByteArray();
+            return buffer;
+        }
+
+        private static bool BytesEqual(byte[] b1, byte[] b2)
+        {
+            if (b1.Length != b2.Length) return false;
+            for (int i = 0; i < b1.Length; i++)
+                if (b1[i] != b2[i])
+                    return false;
+            return true;
+        }
+        
+        private static bool VerifyWithdrawal(string operation)
+        {
+            Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
+            TransactionInput trans_input = trans.GetInputs()[0];
+            Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
+            TransactionOutput prev_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
+            byte[] script_hash = ExecutionEngine.ExecutingScriptHash;
+            if (BytesEqual(prev_trans_output.ScriptHash, script_hash) && String.Compare(operation, "withdrawal") != 0)
+            {
+                return false;
+            }
+            return true;
+        }
+        private static uint CurrentSwapRate()
+        {
+            byte[] ico_start_date = Storage.Get(Storage.CurrentContext, "icoStartDate");
+            if (ico_start_date.Length == 0)
+            {
+                return 0;
+            }
+            BigInteger start_date = BytesToInt(ico_start_date);
+            uint height = Blockchain.GetHeight();
+            uint now = Blockchain.GetHeader(height).Timestamp;
+            uint time = (uint)start_date - now;
+            if (time < 0)
+            {
+                return 0;
+            }else if (time <= 86400)
+            {
+                return 130;
+            }
+            else if (time <= 259200)
+            {
+                return 120;
+            }
+            else if (time <= 604800)
+            {
+                return 110;
+            }
+            else if (time <= 1209600)
+            {
+                return 100;
+            }
+            else
+            {
+                return 0;
+            }
+
+        }
+    }
+}
+```
