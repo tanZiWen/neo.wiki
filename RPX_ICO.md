@@ -25,10 +25,10 @@ namespace RPX
             if (operation == "decimals") return Decimals();
             return false;
         }
-
+        // initialization parameters, only once
         private static bool Deploy(object[] args)
         {
-            if (args.Length != 9)
+            if (args.Length != 8)
             {
                 return false;
             }
@@ -41,8 +41,12 @@ namespace RPX
             BigInteger ico_start_date = (BigInteger)args[0];
             BigInteger ico_end_date = (BigInteger)args[1];
             BigInteger total_amount = (BigInteger)args[2];
-            BigInteger pre_ico_cap = (BigInteger)args[3];
-            BigInteger exchange_rate = (BigInteger)args[4];
+            BigInteger exchange_rate = (BigInteger)args[3];
+            BigInteger pre_ico_cap = (BigInteger)args[4] * exchange_rate * 150 / 100;
+            if(pre_ico_cap > total_amount)
+            {
+                return false;
+            }
             string name = (string)args[5];
             string symbol = (string)args[6];
             BigInteger decimals = (BigInteger)args[7];
@@ -50,7 +54,8 @@ namespace RPX
             Storage.Put(Storage.CurrentContext, "icoStartDate", IntToBytes(ico_start_date));
             Storage.Put(Storage.CurrentContext, "icoEndDate", IntToBytes(ico_end_date));
             Storage.Put(Storage.CurrentContext, "totalAmount", IntToBytes(total_amount));
-            Storage.Put(Storage.CurrentContext, "preIcoCap", IntToBytes(pre_ico_cap));
+            Storage.Put(Storage.CurrentContext, owner, IntToBytes(pre_ico_cap));
+            Storage.Put(Storage.CurrentContext, "totalSypply", IntToBytes(pre_ico_cap));
             Storage.Put(Storage.CurrentContext, "exchangeRate", IntToBytes(exchange_rate));
             Storage.Put(Storage.CurrentContext, "name", name);
             Storage.Put(Storage.CurrentContext, "symbol", symbol);
@@ -58,7 +63,8 @@ namespace RPX
             Storage.Put(Storage.CurrentContext, "owner", owner);
             return true;
         }
-
+        // The function Withdrawal is only usable when contract owner want
+        // to transfer neo from contract
         private static bool Withdrawal(object[] args)
         {
             if(args.Length != 1)
@@ -70,6 +76,10 @@ namespace RPX
             return VerifySignature(owner, signature);
         }
 
+        // The function MintTokens is only usable by the chosen wallet
+        // contract to mint a number of tokens proportional to the
+        // amount of neo sent to the wallet contract. The function
+        // can only be called during the tokenswap period
         private static bool MintTokens()
         {
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
@@ -185,7 +195,9 @@ namespace RPX
                     return false;
             return true;
         }
-        
+
+        // transfer neo in smart contract can only invoke
+        // the function Withdrawal
         private static bool VerifyWithdrawal(string operation)
         {
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
@@ -193,26 +205,26 @@ namespace RPX
             Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
             TransactionOutput prev_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
             byte[] script_hash = ExecutionEngine.ExecutingScriptHash;
-            if (BytesEqual(prev_trans_output.ScriptHash, script_hash) && operation == "withdrawal")
+            if (BytesEqual(prev_trans_output.ScriptHash, script_hash) && operation != "withdrawal")
             {
                 return false;
             }
             return true;
         }
+        // The function CurrentSwapRate() returns the current exchange rate
+        // between rpx tokens and neo during the token swap period
         private static uint CurrentSwapRate()
         {
             byte[] ico_start_date = Storage.Get(Storage.CurrentContext, "icoStartDate");
-            if (ico_start_date.Length == 0)
-            {
-                return 0;
-            }
+            BigInteger start_date = BytesToInt(ico_start_date);
             byte[] total_supply = Storage.Get(Storage.CurrentContext, "totalSupply");
             byte[] total_amount = Storage.Get(Storage.CurrentContext, "totalAmount");
             if(BytesToInt(total_supply) > BytesToInt(total_amount))
             {
                 return 0;
             }
-            BigInteger start_date = BytesToInt(ico_start_date);
+            byte[] exchange_rate = Storage.Get(Storage.CurrentContext, "exchageRate");
+            uint rate = (uint) BytesToInt(exchange_rate);
             uint height = Blockchain.GetHeight();
             uint now = Blockchain.GetHeader(height).Timestamp;
             uint time = (uint)start_date - now;
@@ -221,19 +233,19 @@ namespace RPX
                 return 0;
             }else if (time <= 86400)
             {
-                return 130;
+                return rate * 130 /100;
             }
             else if (time <= 259200)
             {
-                return 120;
+                return rate * 120 /100;
             }
             else if (time <= 604800)
             {
-                return 110;
+                return rate * 110 / 100;
             }
             else if (time <= 1209600)
             {
-                return 100;
+                return rate;
             }
             else
             {
