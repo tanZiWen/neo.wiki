@@ -32,8 +32,8 @@ namespace RPX
             {
                 return false;
             }
-            byte[] deploy_flag = Storage.Get(Storage.CurrentContext, "deployFlag");
-            if (deploy_flag.Length != 0)
+            byte[] name = Storage.Get(Storage.CurrentContext, "name");
+            if (name.Length != 0)
             {
                 return false;
             }
