@@ -48,7 +48,6 @@ namespace RPX
             }
             string name = (string)args[5];
             string symbol = (string)args[6];
-            BigInteger decimals = (BigInteger)args[7];
             byte[] owner = (byte[])args[8];
             Storage.Put(Storage.CurrentContext, "icoStartDate", IntToBytes(ico_start_date));
             Storage.Put(Storage.CurrentContext, "icoEndDate", IntToBytes(ico_end_date));
@@ -58,7 +57,7 @@ namespace RPX
             Storage.Put(Storage.CurrentContext, "exchangeRate", IntToBytes(exchange_rate));
             Storage.Put(Storage.CurrentContext, "name", name);
             Storage.Put(Storage.CurrentContext, "symbol", symbol);
-            Storage.Put(Storage.CurrentContext, "decimals", IntToBytes(decimals));
+            Storage.Put(Storage.CurrentContext, "decimals", IntToBytes(8));
             Storage.Put(Storage.CurrentContext, "owner", owner);
             return true;
         }
@@ -105,7 +104,7 @@ namespace RPX
                 Storage.Put(Storage.CurrentContext, "refund", new_refund);
                 return false;
             }
-            long token = value * swap_rate;
+            long token = value * swap_rate * 10000000;
             BigInteger total_token = BytesToInt(Storage.Get(Storage.CurrentContext, sender));
             Storage.Put(Storage.CurrentContext, sender, IntToBytes(token + total_token));
             byte[] totalSypply = Storage.Get(Storage.CurrentContext, "totalSypply");
