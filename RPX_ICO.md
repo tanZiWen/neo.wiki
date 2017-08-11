@@ -48,7 +48,7 @@ namespace RPX
             }
             string name = (string)args[5];
             string symbol = (string)args[6];
-            byte[] owner = (byte[])args[8];
+            byte[] owner = (byte[])args[7];
             Storage.Put(Storage.CurrentContext, "icoStartDate", IntToBytes(ico_start_date));
             Storage.Put(Storage.CurrentContext, "icoEndDate", IntToBytes(ico_end_date));
             Storage.Put(Storage.CurrentContext, "totalAmount", IntToBytes(total_amount));
