@@ -9,6 +9,7 @@ namespace RPX
 {
     public class RPX : FunctionCode
     {
+        
         public static Object Main(string operation, params object[] args)
         {
             if (!VerifyWithdrawal(operation)) return false;
@@ -16,12 +17,12 @@ namespace RPX
             if(operation == "totalSupply") return TotalSupply();
             if(operation == "name") return Name();
             if(operation == "symbol") return Symbol();
-            if (operation == "decimals") return Decimals();
             if(operation == "transfer") return Transfer(args);
             if(operation == "balanceOf") return BalanceOf(args);
             if (operation == "deploy") return Deploy(args);
             if (operation == "refund") return Refund();
             if (operation == "withdrawal") return Withdrawal(args);
+            if (operation == "decimals") return Decimals();
             return false;
         }
 
@@ -98,6 +99,8 @@ namespace RPX
             long token = value * swap_rate;
             BigInteger total_token = BytesToInt(Storage.Get(Storage.CurrentContext, sender));
             Storage.Put(Storage.CurrentContext, sender, IntToBytes(token + total_token));
+            byte[] totalSypply = Storage.Get(Storage.CurrentContext, "totalSypply");
+            Storage.Put(Storage.CurrentContext, "totalSypply", IntToBytes(token + BytesToInt(totalSypply)));
             return true;
         }
 
@@ -200,6 +203,12 @@ namespace RPX
         {
             byte[] ico_start_date = Storage.Get(Storage.CurrentContext, "icoStartDate");
             if (ico_start_date.Length == 0)
+            {
+                return 0;
+            }
+            byte[] total_supply = Storage.Get(Storage.CurrentContext, "totalSupply");
+            byte[] total_amount = Storage.Get(Storage.CurrentContext, "totalAmount");
+            if(BytesToInt(total_supply) > BytesToInt(total_amount))
             {
                 return 0;
             }
