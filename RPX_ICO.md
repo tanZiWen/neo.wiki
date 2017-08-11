@@ -200,12 +200,16 @@ namespace RPX
         // the function Withdrawal
         private static bool VerifyWithdrawal(string operation)
         {
+            if(operation != "withdrawal")
+            {
+                return true;
+            }
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
             TransactionInput trans_input = trans.GetInputs()[0];
             Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
             TransactionOutput prev_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
             byte[] script_hash = ExecutionEngine.ExecutingScriptHash;
-            if (BytesEqual(prev_trans_output.ScriptHash, script_hash) && operation != "withdrawal")
+            if (BytesEqual(prev_trans_output.ScriptHash, script_hash))
             {
                 return false;
             }
