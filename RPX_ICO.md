@@ -37,7 +37,6 @@ namespace RPX
             {
                 return false;
             }
-            Storage.Put(Storage.CurrentContext, "deployFlag", "1");
             BigInteger ico_start_date = (BigInteger)args[0];
             BigInteger ico_end_date = (BigInteger)args[1];
             BigInteger total_amount = (BigInteger)args[2];
