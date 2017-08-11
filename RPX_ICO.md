@@ -42,7 +42,7 @@ namespace RPX
             BigInteger ico_end_date = (BigInteger)args[1];
             BigInteger total_amount = (BigInteger)args[2];
             BigInteger exchange_rate = (BigInteger)args[3];
-            BigInteger pre_ico_cap = (BigInteger)args[4] * exchange_rate;
+            BigInteger pre_ico_cap = (BigInteger)args[4];
             if(pre_ico_cap > total_amount)
             {
                 return false;
