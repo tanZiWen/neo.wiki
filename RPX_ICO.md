@@ -13,7 +13,7 @@ namespace RPX
         public static Object Main(string operation, params object[] args)
         {
             string name = "RPX";
-            string symbol = "PRX";
+            string symbol = "RPX";
             BigInteger decimals = 8;
             if (!VerifyWithdrawal(operation)) return false;
             if(operation == "mintTokens") return MintTokens(); 
@@ -46,7 +46,7 @@ namespace RPX
         }
         // The function Withdrawal is only usable when contract owner want
         // to transfer neo from contract
-        // 从智能合约提取neo币时，验证是是否是智能合约所有者
+        // 从智能合约提取neo币时，验证是否是智能合约所有者
         private static bool Withdrawal(object[] args)
         {
             if(args.Length != 1)
