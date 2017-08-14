@@ -69,13 +69,13 @@ namespace RPX
             byte[] neo_asset_id = new byte[] { 197, 111, 51, 252, 110, 207, 205, 12, 34, 92, 74, 179, 86, 254, 229, 147, 144, 175, 133, 96, 190, 14, 147, 15, 174, 190, 116, 166, 218, 255, 124, 155 };
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
             TransactionInput trans_input = trans.GetInputs()[0];
-            byte[] prev_hash = trans_input.PrevHash;
+            byte[] prev_hash = trans_input.PrevHash;  
+            Transaction prev_trans = Blockchain.GetTransaction(prev_hash);
+            TransactionOutput pre_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
             if(!BytesEqual(prev_hash, neo_asset_id))
             {
                 return false;
             }
-            Transaction prev_trans = Blockchain.GetTransaction(prev_hash);
-            TransactionOutput pre_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
             byte[] sender = pre_trans_output.ScriptHash;
             TransactionOutput[] trans_outputs = trans.GetOutputs();
             byte[] receiver = ExecutionEngine.ExecutingScriptHash;
