@@ -9,60 +9,45 @@ namespace RPX
 {
     public class RPX : FunctionCode
     {
-        
+       
         public static Object Main(string operation, params object[] args)
         {
+            string name = "RPX";
+            string symbol = "PRX";
+            BigInteger decimals = 8;
             if (!VerifyWithdrawal(operation)) return false;
             if(operation == "mintTokens") return MintTokens(); 
             if(operation == "totalSupply") return TotalSupply();
-            if(operation == "name") return Name();
-            if(operation == "symbol") return Symbol();
+            if(operation == "name") return name;
+            if(operation == "symbol") return symbol;
             if(operation == "transfer") return Transfer(args);
             if(operation == "balanceOf") return BalanceOf(args);
-            if (operation == "deploy") return Deploy(args);
+            if (operation == "deploy") return Deploy();
             if (operation == "refund") return Refund();
             if (operation == "withdrawal") return Withdrawal(args);
-            if (operation == "decimals") return Decimals();
+            if (operation == "decimals") return decimals;
             return false;
         }
         // initialization parameters, only once
-        private static bool Deploy(object[] args)
+        // 初始化参数
+        private static bool Deploy()
         {
-            if (args.Length != 8)
+            byte[] owner = new byte[] { 2, 133, 234, 182, 95, 74, 1, 38, 228, 184, 91, 78, 93, 139, 126, 48, 58, 255, 126, 251, 54, 13, 89, 95, 46, 49, 137, 187, 144, 72, 122, 213, 170 };
+            BigInteger pre_ico_cap = 30000000;
+            uint decimals_rate = 100000000;
+            byte[] deploy_flag = Storage.Get(Storage.CurrentContext, "deployFlag");
+            if (deploy_flag.Length != 0)
             {
                 return false;
             }
-            byte[] name = Storage.Get(Storage.CurrentContext, "name");
-            if (name.Length != 0)
-            {
-                return false;
-            }
-            BigInteger ico_start_date = (BigInteger)args[0];
-            BigInteger ico_end_date = (BigInteger)args[1];
-            BigInteger total_amount = (BigInteger)args[2];
-            BigInteger exchange_rate = (BigInteger)args[3];
-            BigInteger pre_ico_cap = (BigInteger)args[4] * 10000000;
-            if(pre_ico_cap > total_amount)
-            {
-                return false;
-            }
-            string name = (string)args[5];
-            string symbol = (string)args[6];
-            byte[] owner = (byte[])args[7];
-            Storage.Put(Storage.CurrentContext, "icoStartDate", IntToBytes(ico_start_date));
-            Storage.Put(Storage.CurrentContext, "icoEndDate", IntToBytes(ico_end_date));
-            Storage.Put(Storage.CurrentContext, "totalAmount", IntToBytes(total_amount));
-            Storage.Put(Storage.CurrentContext, owner, IntToBytes(pre_ico_cap));
-            Storage.Put(Storage.CurrentContext, "totalSypply", IntToBytes(pre_ico_cap));
-            Storage.Put(Storage.CurrentContext, "exchangeRate", IntToBytes(exchange_rate));
-            Storage.Put(Storage.CurrentContext, "name", name);
-            Storage.Put(Storage.CurrentContext, "symbol", symbol);
-            Storage.Put(Storage.CurrentContext, "decimals", IntToBytes(8));
-            Storage.Put(Storage.CurrentContext, "owner", owner);
+            Storage.Put(Storage.CurrentContext, "deployFlag", "1");
+            Storage.Put(Storage.CurrentContext, owner, IntToBytes(pre_ico_cap * decimals_rate));
+           Storage.Put(Storage.CurrentContext, "totalSupply", IntToBytes(pre_ico_cap * decimals_rate));
             return true;
         }
         // The function Withdrawal is only usable when contract owner want
         // to transfer neo from contract
+        // 从智能合约提取neo币时，验证是是否是智能合约所有者
         private static bool Withdrawal(object[] args)
         {
             if(args.Length != 1)
@@ -78,8 +63,10 @@ namespace RPX
         // contract to mint a number of tokens proportional to the
         // amount of neo sent to the wallet contract. The function
         // can only be called during the tokenswap period
+        // 将众筹的neo转化为等价的prx tokens
         private static bool MintTokens()
         {
+            uint decimals_rate = 100000000;
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
             TransactionInput trans_input = trans.GetInputs()[0];
             Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
@@ -104,7 +91,7 @@ namespace RPX
                 Storage.Put(Storage.CurrentContext, "refund", new_refund);
                 return false;
             }
-            long token = value * swap_rate * 10000000;
+            long token = value * swap_rate * decimals_rate;
             BigInteger total_token = BytesToInt(Storage.Get(Storage.CurrentContext, sender));
             Storage.Put(Storage.CurrentContext, sender, IntToBytes(token + total_token));
             byte[] totalSypply = Storage.Get(Storage.CurrentContext, "totalSypply");
@@ -121,18 +108,6 @@ namespace RPX
         {
             byte[] totalSupply = Storage.Get(Storage.CurrentContext, "totalSypply");
             return BytesToInt(totalSupply);
-        }
-
-        private static string Name()
-        {
-            byte[] name = Storage.Get(Storage.CurrentContext, "name");
-            return name.AsString();
-        }
-
-        private static string Symbol()
-        {
-            byte[] symbol = Storage.Get(Storage.CurrentContext, "symbol");
-            return symbol.AsString();
         }
 
         private static bool Transfer(object[] args)
@@ -167,12 +142,6 @@ namespace RPX
             return BytesToInt(balance);
         }
 
-        private static BigInteger Decimals()
-        {
-            byte[] decimals = Storage.Get(Storage.CurrentContext, "decimals");
-            return BytesToInt(decimals);
-        }
-
         private static BigInteger BytesToInt(byte[] array)
         {
             var buffer = new BigInteger(array);
@@ -196,6 +165,7 @@ namespace RPX
 
         // transfer neo in smart contract can only invoke
         // the function Withdrawal
+        // 当从智能合约中转出neo时，限定方法只能为WithDrawal方法
         private static bool VerifyWithdrawal(string operation)
         {
             if(operation == "withdrawal")
@@ -217,37 +187,36 @@ namespace RPX
         // between rpx tokens and neo during the token swap period
         private static uint CurrentSwapRate()
         {
-            byte[] ico_start_date = Storage.Get(Storage.CurrentContext, "icoStartDate");
-            BigInteger start_date = BytesToInt(ico_start_date);
+            BigInteger ico_start_time = 1505048400;
+            BigInteger ico_end_time = 1506258000;
+            uint exchange_rate = 1000;
+            BigInteger total_amount = 1000000000;
             byte[] total_supply = Storage.Get(Storage.CurrentContext, "totalSupply");
-            byte[] total_amount = Storage.Get(Storage.CurrentContext, "totalAmount");
-            if(BytesToInt(total_supply) > BytesToInt(total_amount))
+            if(BytesToInt(total_supply) > total_amount)
             {
                 return 0;
             }
-            byte[] exchange_rate = Storage.Get(Storage.CurrentContext, "exchageRate");
-            uint rate = (uint) BytesToInt(exchange_rate);
             uint height = Blockchain.GetHeight();
             uint now = Blockchain.GetHeader(height).Timestamp;
-            uint time = (uint)start_date - now;
+            uint time = (uint)ico_start_time - now;
             if (time < 0)
             {
                 return 0;
             }else if (time <= 86400)
             {
-                return rate * 130 /100;
+                return (uint)exchange_rate * 130 /100;
             }
             else if (time <= 259200)
             {
-                return rate * 120 /100;
+                return exchange_rate * 120 /100;
             }
             else if (time <= 604800)
             {
-                return rate * 110 / 100;
+                return exchange_rate * 110 / 100;
             }
             else if (time <= 1209600)
             {
-                return rate;
+                return exchange_rate;
             }
             else
             {
