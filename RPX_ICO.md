@@ -13,7 +13,7 @@ namespace RPX
         public static Object Main(string operation, params object[] args)
         {
             string name = "RPX";
-            string symbol = "RPX";
+            string symbol = "PRX";
             BigInteger decimals = 8;
             if (!VerifyWithdrawal(operation)) return false;
             if(operation == "mintTokens") return MintTokens(); 
@@ -30,7 +30,7 @@ namespace RPX
         }
         // initialization parameters, only once
         // 初始化参数
-         private static bool Deploy()
+        private static bool Deploy()
         {
             byte[] owner = new byte[] { 2, 133, 234, 182, 95, 74, 1, 38, 228, 184, 91, 78, 93, 139, 126, 48, 58, 255, 126, 251, 54, 13, 89, 95, 46, 49, 137, 187, 144, 72, 122, 213, 170 };
             BigInteger pre_ico_cap = 30000000;
@@ -46,7 +46,7 @@ namespace RPX
         }
         // The function Withdrawal is only usable when contract owner want
         // to transfer neo from contract
-        // 从智能合约提取neo币时，验证提币人是否是智能合约所有者
+        // 从智能合约提取neo币时，验证是是否是智能合约所有者
         private static bool Withdrawal(object[] args)
         {
             if(args.Length != 1)
@@ -66,10 +66,17 @@ namespace RPX
         private static bool MintTokens()
         {
             uint decimals_rate = 100000000;
+            byte[] neo_asset_id = new byte[] { 197, 111, 51, 252, 110, 207, 205, 12, 34, 92, 74, 179, 86, 254, 229, 147, 144, 175, 133, 96, 190, 14, 147, 15, 174, 190, 116, 166, 218, 255, 124, 155 };
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
             TransactionInput trans_input = trans.GetInputs()[0];
-            Transaction prev_trans = Blockchain.GetTransaction(trans_input.PrevHash);
-            byte[] sender = prev_trans.GetOutputs()[trans_input.PrevIndex].ScriptHash;
+            byte[] prev_hash = trans_input.PrevHash;
+            if(!BytesEqual(prev_hash, neo_asset_id))
+            {
+                return false;
+            }
+            Transaction prev_trans = Blockchain.GetTransaction(prev_hash);
+            TransactionOutput pre_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
+            byte[] sender = pre_trans_output.ScriptHash;
             TransactionOutput[] trans_outputs = trans.GetOutputs();
             byte[] receiver = ExecutionEngine.ExecutingScriptHash;
             long value = 0;
