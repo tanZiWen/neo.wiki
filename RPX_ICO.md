@@ -13,7 +13,7 @@ namespace RPX
         public static Object Main(string operation, params object[] args)
         {
             string name = "RPX";
-            string symbol = "PRX";
+            string symbol = "RPX";
             BigInteger decimals = 8;
             if (!VerifyWithdrawal(operation)) return false;
             if(operation == "mintTokens") return MintTokens(); 
