@@ -62,7 +62,7 @@ namespace RPX
         // contract to mint a number of tokens proportional to the
         // amount of neo sent to the wallet contract. The function
         // can only be called during the tokenswap period
-        // 将众筹的neo转化为等价的prx tokens
+        // 将众筹的neo转化为等价的RPX tokens
         private static bool MintTokens()
         {
             uint decimals_rate = 100000000;
