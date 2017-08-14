@@ -66,6 +66,7 @@ namespace RPX
         private static bool MintTokens()
         {
             uint decimals_rate = 100000000;
+            //检查转入资产是否为小蚁股
             byte[] neo_asset_id = new byte[] { 197, 111, 51, 252, 110, 207, 205, 12, 34, 92, 74, 179, 86, 254, 229, 147, 144, 175, 133, 96, 190, 14, 147, 15, 174, 190, 116, 166, 218, 255, 124, 155 };
             Transaction trans = (Transaction)ExecutionEngine.ScriptContainer;
             TransactionInput trans_input = trans.GetInputs()[0];
@@ -79,6 +80,7 @@ namespace RPX
             byte[] sender = prev_trans_output.ScriptHash;
             TransactionOutput[] trans_outputs = trans.GetOutputs();
             byte[] receiver = ExecutionEngine.ExecutingScriptHash;
+            //统计转入到当前合约地址output的总和
             long value = 0;
             foreach (TransactionOutput trans_output in trans_outputs)
             {
@@ -88,6 +90,7 @@ namespace RPX
 
                 }
             }
+            //获得当前bonus
             uint swap_rate = CurrentSwapRate();
             if (swap_rate == 0)
             {
@@ -98,13 +101,14 @@ namespace RPX
                 return false;
             }
             long token = value * swap_rate * decimals_rate;
+            //落账
             BigInteger total_token = BytesToInt(Storage.Get(Storage.CurrentContext, sender));
             Storage.Put(Storage.CurrentContext, sender, IntToBytes(token + total_token));
             byte[] totalSypply = Storage.Get(Storage.CurrentContext, "totalSypply");
             Storage.Put(Storage.CurrentContext, "totalSypply", IntToBytes(token + BytesToInt(totalSypply)));
             return true;
         }
-
+        //获得ICO失败的退款列表
         private static byte[] Refund()
         {
             return Storage.Get(Storage.CurrentContext, "refund");
