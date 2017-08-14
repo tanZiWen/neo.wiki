@@ -90,7 +90,7 @@ namespace RPX
 
                 }
             }
-            //获得当前bonus
+            //获得当前bonus并计算实际所得
             uint swap_rate = CurrentSwapRate();
             if (swap_rate == 0)
             {
