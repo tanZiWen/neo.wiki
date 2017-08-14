@@ -30,19 +30,18 @@ namespace RPX
         }
         // initialization parameters, only once
         // 初始化参数
-        private static bool Deploy()
+         private static bool Deploy()
         {
             byte[] owner = new byte[] { 2, 133, 234, 182, 95, 74, 1, 38, 228, 184, 91, 78, 93, 139, 126, 48, 58, 255, 126, 251, 54, 13, 89, 95, 46, 49, 137, 187, 144, 72, 122, 213, 170 };
             BigInteger pre_ico_cap = 30000000;
             uint decimals_rate = 100000000;
-            byte[] deploy_flag = Storage.Get(Storage.CurrentContext, "deployFlag");
-            if (deploy_flag.Length != 0)
+            byte[] total_supply = Storage.Get(Storage.CurrentContext, "totalSupply");
+            if (total_supply.Length != 0)
             {
                 return false;
             }
-            Storage.Put(Storage.CurrentContext, "deployFlag", "1");
             Storage.Put(Storage.CurrentContext, owner, IntToBytes(pre_ico_cap * decimals_rate));
-           Storage.Put(Storage.CurrentContext, "totalSupply", IntToBytes(pre_ico_cap * decimals_rate));
+            Storage.Put(Storage.CurrentContext, "totalSupply", IntToBytes(pre_ico_cap * decimals_rate));
             return true;
         }
         // The function Withdrawal is only usable when contract owner want
