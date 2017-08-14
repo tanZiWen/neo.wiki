@@ -210,7 +210,7 @@ namespace RPX
                 return 0;
             }else if (time <= 86400)
             {
-                return (uint)exchange_rate * 130 /100;
+                return exchange_rate * 130 /100;
             }
             else if (time <= 259200)
             {
