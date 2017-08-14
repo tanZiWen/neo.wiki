@@ -72,7 +72,7 @@ namespace RPX
             byte[] prev_hash = trans_input.PrevHash;  
             Transaction prev_trans = Blockchain.GetTransaction(prev_hash);
             TransactionOutput pre_trans_output = prev_trans.GetOutputs()[trans_input.PrevIndex];
-            if(!BytesEqual(prev_hash, neo_asset_id))
+            if (!BytesEqual(pre_trans_output.AssetId, neo_asset_id))
             {
                 return false;
             }
