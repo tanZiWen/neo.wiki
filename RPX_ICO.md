@@ -108,12 +108,12 @@ namespace RPX
             Storage.Put(Storage.CurrentContext, "totalSypply", IntToBytes(token + BytesToInt(totalSypply)));
             return true;
         }
-        //获得ICO失败的退款列表
+        // 获得ICO失败的退款列表
         private static byte[] Refund()
         {
             return Storage.Get(Storage.CurrentContext, "refund");
         }
-
+        // 总发行量
         private static BigInteger TotalSupply()
         {
             byte[] totalSupply = Storage.Get(Storage.CurrentContext, "totalSypply");
